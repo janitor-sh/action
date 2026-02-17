@@ -1,0 +1,33 @@
+name: 'janitor-sh Action'
+description: 'Automatically format and lint your repository with janitor-sh.'
+inputs:
+  tool:
+    description: 'Specify a single tool to run (e.g., ruff, biome, clippy). Runs all by default.'
+    required: false
+  github_token:
+    description: 'The GitHub token to use for automated commits.'
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: "composite"
+  steps:
+    - name: Install uv
+      uses: astral-sh/setup-uv@v5
+      with:
+        version: "latest"
+
+    - name: Install janitor
+      shell: bash
+      run: |
+        uv tool install janitor-sh --force
+
+    - name: Run janitor
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+      run: |
+        if [ -n "${{ inputs.tool }}" ]; then
+          janitor --tool ${{ inputs.tool }}
+        else
+          janitor
+        fi
