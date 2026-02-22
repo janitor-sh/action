@@ -1,5 +1,9 @@
 name: 'janitor-sh Action'
 description: 'Automatically format and lint your repository with janitor-sh.'
+author: 'janitor-sh'
+branding:
+  icon: 'award'
+  color: 'green'
 inputs:
   tool:
     description: 'Specify a single tool to run (e.g., ruff, biome, clippy). Runs all by default.'

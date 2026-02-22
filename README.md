@@ -1,44 +1,70 @@
-# janitor-sh Action 🧹
+# janitor-sh Action
 
-Automatically format and lint your repository using the core **janitor** engine.
-
-This action integrates the [janitor CLI](https://github.com/janitor-sh/cli) directly into your GitHub workflows, ensuring your code stays clean and consistent with every push.
+Format and lint a repository with [janitor-sh CLI](https://github.com/janitor-sh/cli).
 
 ## Usage
 
-Add the following step to your workflow file (e.g., `.github/workflows/ci.yml`):
-
 ```yaml
-steps:
-  - uses: actions/checkout@v4
-    with:
-      fetch-depth: 0 # Required for automated commits
+name: janitor
 
-  - name: Run janitor
-    uses: janitor-sh/action@v1
-    with:
-      github_token: ${{ secrets.GITHUB_TOKEN }}
-      auto_commit: "true"
+on:
+  pull_request: {}
+
+permissions:
+  contents: write
+
+jobs:
+  janitor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run janitor
+        uses: janitor-sh/action@v1
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          auto_commit: "true"
 ```
 
 ## Inputs
 
 | Input | Description | Default |
 | :--- | :--- | :--- |
-| `tool` | Specify a single tool to run (e.g., `ruff`, `biome`, `clippy`). | Runs all |
-| `auto_commit` | When `"true"`, forces `--auto-commit` and overrides CLI defaults. | `"false"` |
-| `no_commit` | When `"true"`, forces `--no-commit` and overrides CLI defaults. | `"false"` |
-| `github_token` | The GitHub token to use for automated commits. | `${{ github.token }}` |
+| `tool` | Run only one tool (for example: `ruff`, `biome`, `clippy`). | All tools |
+| `auto_commit` | When `"true"`, pass `--auto-commit`. | `"false"` |
+| `no_commit` | When `"true"`, pass `--no-commit`. | `"false"` |
+| `github_token` | Token exposed to janitor for authenticated GitHub operations. | `${{ github.token }}` |
+| `skip_install` | When `"true"`, skip installing `uv` and `janitor-sh` and use `janitor` from `PATH`. | `"false"` |
 
-> [!NOTE]
-> `auto_commit` and `no_commit` are mutually exclusive.
-> When both are `"false"`, janitor CLI default commit behavior applies.
+Notes:
+- `auto_commit` and `no_commit` cannot both be `"true"`.
+- If both are `"false"`, janitor CLI default commit behavior is used.
 
-## Supported Tools
+## Permissions and Checkout
 
-- **Ruff** (Python)
-- **Biome** (JS/TS/Web)
-- **Clippy & Cargo Fmt** (Rust)
+- Use `permissions: contents: write` when janitor may commit changes.
+- Use `actions/checkout` with `fetch-depth: 0` when commits may be created.
 
----
-© 2026 janitor-sh. Automating quality, one commit at a time.
+## Versioning
+
+- Consumers should use the major tag: `janitor-sh/action@v1`.
+- Security-sensitive consumers can pin to a full commit SHA.
+- Maintainers publish immutable release tags (`v1.2.3`) and move `v1` to the latest compatible release.
+
+## Release Process
+
+1. Ensure `Validate Action` and `Lint Workflows` are green on `main`.
+2. Create and push a release tag:
+   - `git tag v1.0.0`
+   - `git push origin v1.0.0`
+3. Move the major tag to that commit:
+   - `git tag -f v1 v1.0.0`
+   - `git push origin -f v1`
+4. `Publish Release` workflow creates the GitHub Release notes for `v1.0.0`.
+
+## Validation in This Repository
+
+- `.github/workflows/validate-action.yml` tests commit/no-commit behavior and flag conflicts.
+- `.github/workflows/lint-workflows.yml` runs `actionlint` on workflow and action syntax.
