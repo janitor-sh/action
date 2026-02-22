@@ -18,6 +18,7 @@ steps:
     uses: janitor-sh/action@v1
     with:
       github_token: ${{ secrets.GITHUB_TOKEN }}
+      auto_commit: "true"
 ```
 
 ## Inputs
@@ -25,7 +26,13 @@ steps:
 | Input | Description | Default |
 | :--- | :--- | :--- |
 | `tool` | Specify a single tool to run (e.g., `ruff`, `biome`, `clippy`). | Runs all |
+| `auto_commit` | When `"true"`, forces `--auto-commit` and overrides CLI defaults. | `"false"` |
+| `no_commit` | When `"true"`, forces `--no-commit` and overrides CLI defaults. | `"false"` |
 | `github_token` | The GitHub token to use for automated commits. | `${{ github.token }}` |
+
+> [!NOTE]
+> `auto_commit` and `no_commit` are mutually exclusive.
+> When both are `"false"`, janitor CLI default commit behavior applies.
 
 ## Supported Tools
 

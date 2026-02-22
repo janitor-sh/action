@@ -4,6 +4,14 @@ inputs:
   tool:
     description: 'Specify a single tool to run (e.g., ruff, biome, clippy). Runs all by default.'
     required: false
+  auto_commit:
+    description: 'When true, pass --auto-commit to janitor (overrides CLI default mode).'
+    required: false
+    default: "false"
+  no_commit:
+    description: 'When true, pass --no-commit to janitor (overrides CLI default mode).'
+    required: false
+    default: "false"
   github_token:
     description: 'The GitHub token to use for automated commits.'
     required: false
@@ -26,8 +34,25 @@ runs:
       env:
         GITHUB_TOKEN: ${{ inputs.github_token }}
       run: |
-        if [ -n "${{ inputs.tool }}" ]; then
-          janitor --tool ${{ inputs.tool }}
-        else
-          janitor
+        set -euo pipefail
+
+        git config user.name "janitor-sh[bot]"
+        git config user.email "janitor-sh[bot]@users.noreply.github.com"
+
+        if [ "${{ inputs.auto_commit }}" = "true" ] && [ "${{ inputs.no_commit }}" = "true" ]; then
+          echo "auto_commit and no_commit cannot both be true"
+          exit 1
         fi
+
+        args=()
+        if [ -n "${{ inputs.tool }}" ]; then
+          args+=(--tool "${{ inputs.tool }}")
+        fi
+        if [ "${{ inputs.auto_commit }}" = "true" ]; then
+          args+=(--auto-commit)
+        fi
+        if [ "${{ inputs.no_commit }}" = "true" ]; then
+          args+=(--no-commit)
+        fi
+
+        janitor "${args[@]}"
