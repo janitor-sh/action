@@ -1,25 +1,13 @@
 name: Validate Action
 
 on:
-  pull_request:
+  pull_request: {}
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
-  commit-mode-matrix:
+  auto-commit-creates-commit:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          - mode: auto
-            auto_commit: "true"
-            no_commit: "false"
-            expected_commits: "1"
-          - mode: none
-            auto_commit: "false"
-            no_commit: "true"
-            expected_commits: "0"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,9 +19,7 @@ jobs:
           git config user.name "action-test"
           git config user.email "action-test@example.com"
           git config commit.gpgsign false
-          cat > ci-format-test.md <<'EOF'
-#Title
-EOF
+          printf '#Title\n' > ci-format-test.md
           git add ci-format-test.md
           git commit -m "chore: seed markdown"
 
@@ -45,19 +31,49 @@ EOF
         uses: ./
         with:
           tool: prettier
-          auto_commit: ${{ matrix.auto_commit }}
-          no_commit: ${{ matrix.no_commit }}
+          auto_commit: "true"
 
       - name: Assert commit behavior
         run: |
           set -euo pipefail
           count="$(git rev-list --count HEAD)"
-          expected="$((${{ steps.before.outputs.count }} + ${{ matrix.expected_commits }}))"
+          expected="$((${{ steps.before.outputs.count }} + 1))"
           test "${count}" = "${expected}"
-          if [ "${{ matrix.mode }}" = "auto" ]; then
-            subject="$(git log -1 --pretty=%s)"
-            test "${subject}" = "chore(janitor): apply automated lint/format fixes"
-          fi
+          subject="$(git log -1 --pretty=%s)"
+          test "${subject}" = "chore(janitor): apply automated lint/format fixes"
+
+  no-commit-mode-does-not-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Seed tracked markdown change
+        run: |
+          set -euo pipefail
+          git config user.name "action-test"
+          git config user.email "action-test@example.com"
+          git config commit.gpgsign false
+          printf '#Title\n' > ci-format-test.md
+          git add ci-format-test.md
+          git commit -m "chore: seed markdown"
+
+      - name: Record baseline commit
+        id: before
+        run: echo "count=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Run action
+        uses: ./
+        with:
+          tool: prettier
+          no_commit: "true"
+
+      - name: Assert no commit created
+        run: |
+          set -euo pipefail
+          count="$(git rev-list --count HEAD)"
+          test "${count}" = "${{ steps.before.outputs.count }}"
 
   no-op-does-not-commit:
     runs-on: ubuntu-latest
@@ -72,9 +88,7 @@ EOF
           git config user.name "action-test"
           git config user.email "action-test@example.com"
           git config commit.gpgsign false
-          cat > ci-formatted.md <<'EOF'
-# Title
-EOF
+          printf '# Title\n' > ci-formatted.md
           git add ci-formatted.md
           git commit -m "chore: seed formatted markdown"
 
