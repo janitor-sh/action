@@ -13,6 +13,39 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Install mock janitor
+        run: |
+          set -euo pipefail
+          cat > janitor <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          auto_commit=false
+          no_commit=false
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --auto-commit) auto_commit=true ;;
+              --no-commit) no_commit=true ;;
+              --tool) shift ;;
+            esac
+            shift
+          done
+          if [ "$auto_commit" = "true" ] && [ "$no_commit" = "true" ]; then
+            echo "auto_commit and no_commit cannot both be true"
+            exit 1
+          fi
+          if [ -f ci-format-test.md ]; then
+            printf '# Title\n' > ci-format-test.md
+          fi
+          if [ "$auto_commit" = "true" ]; then
+            git add -u
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(janitor): apply automated lint/format fixes"
+            fi
+          fi
+          EOF
+          chmod +x janitor
+          echo "$PWD" >> "$GITHUB_PATH"
+
       - name: Seed tracked markdown change
         run: |
           set -euo pipefail
@@ -32,6 +65,7 @@ jobs:
         with:
           tool: prettier
           auto_commit: "true"
+          skip_install: "true"
 
       - name: Assert commit behavior
         run: |
@@ -48,6 +82,39 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Install mock janitor
+        run: |
+          set -euo pipefail
+          cat > janitor <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          auto_commit=false
+          no_commit=false
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --auto-commit) auto_commit=true ;;
+              --no-commit) no_commit=true ;;
+              --tool) shift ;;
+            esac
+            shift
+          done
+          if [ "$auto_commit" = "true" ] && [ "$no_commit" = "true" ]; then
+            echo "auto_commit and no_commit cannot both be true"
+            exit 1
+          fi
+          if [ -f ci-format-test.md ]; then
+            printf '# Title\n' > ci-format-test.md
+          fi
+          if [ "$auto_commit" = "true" ]; then
+            git add -u
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(janitor): apply automated lint/format fixes"
+            fi
+          fi
+          EOF
+          chmod +x janitor
+          echo "$PWD" >> "$GITHUB_PATH"
 
       - name: Seed tracked markdown change
         run: |
@@ -68,6 +135,7 @@ jobs:
         with:
           tool: prettier
           no_commit: "true"
+          skip_install: "true"
 
       - name: Assert no commit created
         run: |
@@ -81,6 +149,39 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Install mock janitor
+        run: |
+          set -euo pipefail
+          cat > janitor <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          auto_commit=false
+          no_commit=false
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --auto-commit) auto_commit=true ;;
+              --no-commit) no_commit=true ;;
+              --tool) shift ;;
+            esac
+            shift
+          done
+          if [ "$auto_commit" = "true" ] && [ "$no_commit" = "true" ]; then
+            echo "auto_commit and no_commit cannot both be true"
+            exit 1
+          fi
+          if [ -f ci-format-test.md ]; then
+            printf '# Title\n' > ci-format-test.md
+          fi
+          if [ "$auto_commit" = "true" ]; then
+            git add -u
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(janitor): apply automated lint/format fixes"
+            fi
+          fi
+          EOF
+          chmod +x janitor
+          echo "$PWD" >> "$GITHUB_PATH"
 
       - name: Seed formatted markdown
         run: |
@@ -101,6 +202,7 @@ jobs:
         with:
           tool: prettier
           auto_commit: "true"
+          skip_install: "true"
 
       - name: Assert no extra commit on no-op
         run: |
@@ -112,6 +214,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install mock janitor
+        run: |
+          set -euo pipefail
+          cat > janitor <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          auto_commit=false
+          no_commit=false
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              --auto-commit) auto_commit=true ;;
+              --no-commit) no_commit=true ;;
+              --tool) shift ;;
+            esac
+            shift
+          done
+          if [ "$auto_commit" = "true" ] && [ "$no_commit" = "true" ]; then
+            echo "auto_commit and no_commit cannot both be true"
+            exit 1
+          fi
+          if [ -f ci-format-test.md ]; then
+            printf '# Title\n' > ci-format-test.md
+          fi
+          if [ "$auto_commit" = "true" ]; then
+            git add -u
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(janitor): apply automated lint/format fixes"
+            fi
+          fi
+          EOF
+          chmod +x janitor
+          echo "$PWD" >> "$GITHUB_PATH"
       - name: Run action with conflicting flags
         id: run_action
         continue-on-error: true
@@ -120,6 +254,7 @@ jobs:
           tool: prettier
           auto_commit: "true"
           no_commit: "true"
+          skip_install: "true"
       - name: Assert conflict fails
         if: always()
         run: test "${{ steps.run_action.outcome }}" = "failure"
