@@ -1,0 +1,68 @@
+name: 'janitor-sh Action'
+description: 'Automatically format and lint your repository with janitor-sh.'
+author: 'janitor-sh'
+branding:
+  icon: 'award'
+  color: 'green'
+inputs:
+  tool:
+    description: 'Specify a single tool to run (e.g., ruff, biome, clippy). Runs all by default.'
+    required: false
+  auto_commit:
+    description: 'When true, pass --auto-commit to janitor (overrides CLI default mode).'
+    required: false
+    default: "false"
+  no_commit:
+    description: 'When true, pass --no-commit to janitor (overrides CLI default mode).'
+    required: false
+    default: "false"
+  github_token:
+    description: 'The GitHub token to use for automated commits.'
+    required: false
+    default: ${{ github.token }}
+  skip_install:
+    description: 'When true, skip setup/install and use janitor already available in PATH.'
+    required: false
+    default: "false"
+runs:
+  using: "composite"
+  steps:
+    - name: Install uv
+      if: ${{ inputs.skip_install != 'true' }}
+      uses: astral-sh/setup-uv@v5
+      with:
+        version: "latest"
+
+    - name: Install janitor
+      if: ${{ inputs.skip_install != 'true' }}
+      shell: bash
+      run: |
+        uv tool install janitor-sh --force
+
+    - name: Run janitor
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
+      run: |
+        set -euo pipefail
+
+        git config user.name "janitor-sh[bot]"
+        git config user.email "janitor-sh[bot]@users.noreply.github.com"
+
+        if [ "${{ inputs.auto_commit }}" = "true" ] && [ "${{ inputs.no_commit }}" = "true" ]; then
+          echo "auto_commit and no_commit cannot both be true"
+          exit 1
+        fi
+
+        args=()
+        if [ -n "${{ inputs.tool }}" ]; then
+          args+=(--tool "${{ inputs.tool }}")
+        fi
+        if [ "${{ inputs.auto_commit }}" = "true" ]; then
+          args+=(--auto-commit)
+        fi
+        if [ "${{ inputs.no_commit }}" = "true" ]; then
+          args+=(--no-commit)
+        fi
+
+        janitor "${args[@]}"
